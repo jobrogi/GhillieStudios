@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { Link, useParams, Navigate } from "react-router-dom";
+import { useState, useEffect } from "react";
+import { Link, useParams, useSearchParams } from "react-router-dom";
 import Markdown from "react-markdown";
 import gfm from "remark-gfm";
 import raw from "rehype-raw";
@@ -60,9 +60,32 @@ const components = {
 };
 export default function Reader() {
   const { slug } = useParams();
-  const [version, set] = useState("");
+  const [params, setParams] = useSearchParams();
+  const section = params.get("section") || "";
   const g = guides.find((x) => x.slug === slug || x.slug === "Docs---" + slug);
-  if (!g) return <Navigate replace to="/docs" />;
+  useEffect(() => {
+    if (!section) return;
+    const target = Array.from(document.querySelectorAll("article h2")).find(
+      (el) => el.textContent.trim() === section,
+    );
+    if (target) {
+      target.tabIndex = -1;
+      target.focus({ preventScroll: true });
+      target.scrollIntoView();
+    }
+  }, [section, g]);
+  if (!g)
+    return (
+      <section className="wrap page">
+        <h1>Guide not found</h1>
+        <Link className="inline" to="/docs">
+          Browse documentation →
+        </Link>
+      </section>
+    );
+  const version = g.versions.indexOf(params.get("version")) + 1;
+  const logs = g.kind === "Changelog";
+  const index = logs ? "/changelogs" : "/docs";
   const parts = g.body.split(/(?=^## \[\d)/m);
   const versions = g.kind === "Changelog" ? parts.slice(1) : [];
   return (
@@ -77,32 +100,49 @@ export default function Reader() {
         {guides
           .filter((x) => x.plugin === g.plugin)
           .map((x) => (
-            <Link className={x === g ? "selected" : ""} key={x.slug} to={x.url}>
+            <Link
+              aria-current={x === g ? "page" : undefined}
+              className={x === g ? "selected" : ""}
+              key={x.slug}
+              to={x.url}
+            >
               {x.kind === "Docs" ? "Guide" : x.kind || x.title}
             </Link>
           ))}
         {versions.length > 0 && (
           <select
             aria-label="Release version"
-            value={version}
-            onChange={(e) => set(e.target.value)}
+            value={g.versions[version - 1] || ""}
+            onChange={(e) => {
+              setParams(e.target.value ? { version: e.target.value } : {});
+              window.scrollTo(0, 0);
+            }}
           >
             <option value="">All versions</option>
-            {versions.map((v, i) => (
-              <option key={i} value={i + 1}>
-                {v.match(/\[(.*?)\]/)[1]}
+            {g.versions.map((v) => (
+              <option key={v} value={v}>
+                {v}
               </option>
+            ))}
+          </select>
+        )}
+        {!logs && g.sections.length > 1 && (
+          <select
+            aria-label="Jump to section"
+            value={section}
+            onChange={(e) => {
+              setParams(e.target.value ? { section: e.target.value } : {});
+              if (!e.target.value) window.scrollTo(0, 0);
+            }}
+          >
+            <option value="">Jump to section</option>
+            {g.sections.map((t) => (
+              <option key={t}>{t}</option>
             ))}
           </select>
         )}
       </aside>
       <article>
-        {g.plugin?.retired && (
-          <div className="notice">
-            Archived guide · This plugin is retired. Version information
-            reflects past releases.
-          </div>
-        )}
         <Markdown
           remarkPlugins={[gfm]}
           rehypePlugins={[raw]}
@@ -110,7 +150,21 @@ export default function Reader() {
         >
           {version ? parts[0] + parts[version] : g.body}
         </Markdown>
-        <Link to="/docs">← All documentation</Link>
+        <div className="endlinks">
+          <Link to={index}>← All {logs ? "changelogs" : "documentation"}</Link>
+          <button
+            onClick={() => {
+              setParams(
+                logs && version ? { version: g.versions[version - 1] } : {},
+                { replace: true },
+              );
+              document.querySelector("main").focus();
+              window.scrollTo(0, 0);
+            }}
+          >
+            Back to top ↑
+          </button>
+        </div>
       </article>
     </div>
   );

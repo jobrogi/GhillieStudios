@@ -1,47 +1,23 @@
-# Installation Guide
+# Installation guide
 
-Use this guide for plugins already in your Fab library. Check that your engine version matches the build you own before opening your project.
+Before you start, check the plugin’s supported Unreal Engine versions against the version your project uses.
 
-<div style="margin-top: 1rem;"></div>
+## Find the plugin
 
-## Step 1: Open the Epic Games Launcher
+1. Sign in to the Epic Games Launcher with the account you used for Fab.
+2. Open **Unreal Engine → Library**.
+3. Search your **Fab Library** for the plugin.
 
-After purchasing a Ghillie Studios product:
+## Install the files
 
-1. Launch the **Epic Games Launcher**.
-2. In the top navigation bar, click on **Library**.
-   <img src="/GhillieStudios/Docs/DocsImages/EpicLauncher_Library.png"
-        alt="Epic Games Launcher Library View" 
-        width="600" 
-        style="margin-top: 1rem;" />
+For an engine plugin, select **Install to Engine** and choose the matching engine version. If the listing offers **Add to Project** instead, select the target project and confirm.
 
-## Step 2: Locate the Fab Product
+## Enable the plugin
 
-Scroll down to the bottom of the Library tab to find the **Fab Library** section.  
-Use the search bar to locate your purchased plugin or asset.
+1. Open your project and choose **Edit → Plugins**.
+2. Search for the plugin by name and enable it.
+3. Restart the editor if prompted.
 
-## Step 3: Install to Engine or Project
+## Troubleshooting
 
-Depending on the product type, you’ll see one of two options:
-
-- **Install to Engine** –  
-  This installs the plugin for _all_ projects using the selected engine version. Choose your desired version and click **Install**.
-
-- **Add to Project** –  
-  If prompted, select the specific project you want to add the content to and click **Add**.
-
-## Step 4: Enable the Plugin (if applicable)
-
-If the product is a plugin:
-
-1. Open your Unreal Engine project (must match the engine version you installed the plugin to).
-2. Go to `Edit > Plugins`.
-3. Search for the plugin by name (e.g., “RTSCamPro” or “AutoSnap – Runtime”).
-4. Enable it by checking the box.
-5. Restart the editor when prompted.
-
-## File Location
-
-Once installed, plugin files will be located at:
-
-`[EngineInstallDirectory]/Engine/Plugins/[PluginName]/`
+If the plugin is missing, check which engine version opened the project. For help with missing assets or purchases, see the [frequently asked questions](/docs/md/Docs---FAQ).

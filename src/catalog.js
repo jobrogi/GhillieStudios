@@ -1,109 +1,5 @@
-import {
-  Camera,
-  Magnet,
-  Grid3X3,
-  Hand,
-  Layers,
-  Bug,
-  ScanLine,
-  Waves,
-  Type,
-  Move3d,
-} from "lucide-react";
-
-const archive = [
-  [
-    "AutoSnapRuntime",
-    "AutoSnap Runtime",
-    "Gameplay",
-    Magnet,
-    "Snap actors to a grid and constrain movement along selected axes during play.",
-  ],
-  [
-    "AutoSnapEditor",
-    "AutoSnap Editor",
-    "Editor",
-    Grid3X3,
-    "Align actors in the level editor with configurable snapping rules.",
-  ],
-  [
-    "RTSCamPro",
-    "RTSCamPro",
-    "Cameras",
-    Camera,
-    "Pan, zoom and save camera positions in top-down strategy games.",
-    "5.3–5.5",
-  ],
-  [
-    "ModularInteractions",
-    "Modular Interactions",
-    "Gameplay",
-    Hand,
-    "Connect interactive actors to prompts, menus and player input.",
-  ],
-  [
-    "TextureAtlasBuilder",
-    "Texture Atlas Builder",
-    "Editor",
-    Layers,
-    "Combine individual textures into an atlas inside the editor.",
-  ],
-  [
-    "GlideCam",
-    "GlideCam Lite",
-    "Cameras",
-    Move3d,
-    "Add smooth movement and zoom to a Blueprint strategy camera.",
-    "5.3–5.5",
-  ],
-  [
-    "NameGeneratorPro",
-    "Name Generator Pro",
-    "Libraries",
-    Type,
-    "Generate names from custom sets of prefixes, roots and suffixes.",
-  ],
-  [
-    "DebugFunctionLibrary",
-    "Debug Function Library",
-    "Libraries",
-    Bug,
-    "Display runtime debug information from Blueprints.",
-    "5.3–5.5",
-  ],
-  [
-    "TraceFunctionLibrary",
-    "Trace Function Library",
-    "Libraries",
-    ScanLine,
-    "Run line traces and shape sweeps from Blueprint nodes.",
-    "5.4–5.6",
-  ],
-  [
-    "FastNoiseLiteFunctionLibrary",
-    "FastNoiseLite Function Library",
-    "Libraries",
-    Waves,
-    "Sample 2D and 3D procedural noise in Blueprints.",
-    "5.4–5.6",
-  ],
-].map(([id, name, category, Icon, summary, engine = "5.3–5.6"]) => ({
-  id,
-  name,
-  category,
-  Icon,
-  summary,
-  engine,
-  retired: true,
-  thumbnail: ["AutoSnapRuntime", "RTSCamPro", "ModularInteractions"].includes(
-    id,
-  )
-    ? import.meta.env.BASE_URL + "ProjectShowcase/" + id + ".png"
-    : null,
-}));
-
-const releases = [];
-export const plugins = [...releases, ...archive];
+// Add published products here. See README.md for the required guide structure.
+export const plugins = [];
 const sources = import.meta.glob("./guides/**/*.md", {
   query: "?raw",
   import: "default",
@@ -119,7 +15,47 @@ export const guides = Object.entries(sources).map(([path, body]) => {
       ? id
       : "Installation";
   const slug = file.includes("/") ? file.replace("/", "---") : "Docs---" + file;
-  return { slug, body, plugin, kind, title, url: "/docs/md/" + slug };
+
+  const sections = [...body.matchAll(/^## (.+)$/gm)].map((m) => m[1].trim());
+  const versions =
+    kind === "Changelog"
+      ? sections.map((t) => t.match(/^\[([\d.]+)\]/)?.[1]).filter(Boolean)
+      : [];
+  return {
+    slug,
+    body,
+    plugin,
+    kind,
+    title,
+    sections,
+    versions,
+    url: "/docs/md/" + slug,
+  };
 });
 export const guideFor = (p, kind = "Docs") =>
   guides.find((g) => g.plugin === p && g.kind === kind);
+
+export function matchesSearch(item, query) {
+  const range = item.engine?.match(/^5\.(\d+)–5\.(\d+)$/);
+  const versions = [];
+  if (range)
+    for (let i = Number(range[1]); i <= Number(range[2]); i++)
+      versions.push("5." + i);
+  const text = [
+    item.name,
+    item.title,
+    item.summary,
+    item.category,
+    item.engine,
+    ...versions,
+    item.body?.replace(/<[^>]+>/g, ""),
+  ]
+    .join(" ")
+    .toLowerCase();
+  return query
+    .toLowerCase()
+    .replace(/\b(?:ue|unreal engine)\s*(?=5\.)/g, "")
+    .trim()
+    .split(/\s+/)
+    .every((word) => text.includes(word));
+}
