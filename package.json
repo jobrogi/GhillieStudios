@@ -15,7 +15,6 @@
   },
   "dependencies": {
     "@fontsource-variable/inter": "^6.0.2",
-    "@fontsource/anton": "^6.0.2",
     "highlight.js": "^11.13.0",
     "lucide-react": "^0.542.0",
     "react": "^19.1.0",

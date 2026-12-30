@@ -1,4 +1,4 @@
-import { createElement, lazy, Suspense, useState, useEffect } from "react";
+import { lazy, Suspense, useState, useEffect } from "react";
 import {
   Link,
   NavLink,
@@ -12,8 +12,6 @@ import {
   ArrowUpRight,
   BookOpen,
   Boxes,
-  History,
-  Headphones,
   Menu,
   X,
   Search,
@@ -22,7 +20,6 @@ import {
 import { plugins, guides, guideFor } from "./catalog";
 const Reader = lazy(() => import("./Reader"));
 const nav = {
-  "/": "Home",
   "/plugins": "Plugins",
   "/docs": "Documentation",
   "/changelogs": "Changelogs",
@@ -42,6 +39,7 @@ function Brand() {
   );
 }
 function Header() {
+  const { pathname } = useLocation();
   const [open, set] = useState(false);
   return (
     <header
@@ -58,7 +56,15 @@ function Header() {
         <Brand />
         <nav className={open ? "open" : ""}>
           {Object.entries(nav).map(([url, label]) => (
-            <NavLink key={url} to={url}>
+            <NavLink
+              key={url}
+              to={url}
+              className={({ isActive }) =>
+                isActive || (url === "/plugins" && pathname === "/")
+                  ? "active"
+                  : ""
+              }
+            >
               {label}
             </NavLink>
           ))}
@@ -78,79 +84,11 @@ function Header() {
     </header>
   );
 }
-const resources = [
-  [
-    "/docs",
-    BookOpen,
-    "Documentation",
-    "Setup guides and technical references for each plugin.",
-  ],
-  [
-    "/changelogs",
-    History,
-    "Changelogs",
-    "Browse release notes and fixes by plugin version.",
-  ],
-  [
-    "/support",
-    Headphones,
-    "Support",
-    "Contact the studio or report an issue with a guide.",
-  ],
-];
-function Home() {
-  return (
-    <>
-      <section className="hero">
-        <div className="wrap stage">
-          <img
-            className="art"
-            alt=""
-            fetchPriority="high"
-            src={import.meta.env.BASE_URL + "ridgeline.webp"}
-          />
-          <div className="copy">
-            <h1>Ghillie Studios</h1>
-            <p>
-              Editor tools, Blueprint libraries and gameplay systems for Unreal
-              Engine&nbsp;5 developers.
-            </p>
-            <div className="actions">
-              <Link to="/plugins" className="btn primary">
-                Explore plugins <ArrowRight />
-              </Link>
-              <Link to="/docs" className="btn">
-                <BookOpen /> Documentation
-              </Link>
-            </div>
-          </div>
-        </div>
-      </section>
-      <section className="resources">
-        <div className="wrap">
-          <div className="grid">
-            {resources.map(([url, icon, name, text]) => (
-              <Link key={url} className="resource" to={url}>
-                {createElement(icon)}
-                <div>
-                  <ArrowUpRight className="corner" />
-                  <h3>{name}</h3>
-                  <p>{text}</p>
-                </div>
-              </Link>
-            ))}
-          </div>
-        </div>
-      </section>
-    </>
-  );
-}
 function Page({ title, lead, children }) {
   return (
     <section className="wrap page">
-      <div className="tag">Ghillie Studios</div>
       <h1>{title}</h1>
-      <p className="lead">{lead}</p>
+      {lead && <p className="lead">{lead}</p>}
       {children}
     </section>
   );
@@ -174,7 +112,13 @@ function Filter({ query, setQuery, options, filter, setFilter, label }) {
         onChange={(e) => setFilter(e.target.value)}
       >
         {options.map((o) => (
-          <option key={o}>{o}</option>
+          <option key={o}>
+            {o === "All"
+              ? label === "plugins"
+                ? "All categories"
+                : "All plugins"
+              : o}
+          </option>
         ))}
       </select>
     </div>
@@ -200,15 +144,21 @@ function Library({ type }) {
         .toLowerCase()
         .includes(query.trim().toLowerCase()),
   );
-  const lead = catalog
-    ? plugins.every((p) => p.retired)
-      ? "Our original plugins are retired. Explore the archive for existing projects while we work on new releases."
-      : "Explore the plugin catalog and archived releases."
-    : logs
-      ? "Select a plugin to review changes by version."
-      : "Search setup instructions, plugin guides and technical references.";
+  const lead = catalog ? (
+    <>
+      Ghillie Studios is an independent team building editor tools, Blueprint
+      libraries and gameplay systems.{" "}
+      <Link className="more" to="/about">
+        About us <ArrowRight size={15} />
+      </Link>
+    </>
+  ) : logs ? (
+    "Select a plugin to review changes by version."
+  ) : (
+    "Search setup instructions, plugin guides and technical references."
+  );
   return (
-    <Page title={nav[type]} lead={lead}>
+    <Page title={catalog ? "Unreal Engine 5 plugins" : nav[type]} lead={lead}>
       <Filter
         {...{ query, setQuery, filter, setFilter }}
         label={nav[type].toLowerCase()}
@@ -218,22 +168,65 @@ function Library({ type }) {
         <p role="status">No matches. Try another search or filter.</p>
       )}
       {catalog ? (
-        <div className="grid">
-          {matches.map((p) => (
-            <Link className="card" to={"/plugins/" + p.id} key={p.id}>
-              {p.retired || !p.thumbnail ? (
-                <p.Icon />
-              ) : (
-                <img src={p.thumbnail} alt="" />
-              )}
-              <ArrowUpRight className="corner" />
-              <h3>{p.name}</h3>
-              <p>{p.summary}</p>
-              <small>
-                {p.retired ? "Archived · " : ""}UE {p.engine}
-              </small>
-            </Link>
-          ))}
+        <div className="catalog">
+          {[false, true].map((retired) => {
+            const items = matches.filter((p) => !!p.retired === retired);
+            if (!items.length) return null;
+            return (
+              <section key={String(retired)}>
+                <div className="heading">
+                  <h2>{retired ? "Plugin archive" : "Available plugins"}</h2>
+                  <span>{items.length}</span>
+                </div>
+                {retired && (
+                  <p className="hint">
+                    These plugins are retired. Guides remain available for
+                    existing projects.
+                  </p>
+                )}
+                {items.map((p) => (
+                  <div className="product" key={p.id}>
+                    {!retired && p.thumbnail ? (
+                      <img src={p.thumbnail} alt="" />
+                    ) : (
+                      <div className="symbol">
+                        <p.Icon size={25} strokeWidth={1.7} />
+                      </div>
+                    )}
+                    <div className="description">
+                      <h3>
+                        <Link to={"/plugins/" + p.id}>{p.name}</Link>
+                      </h3>
+                      <p>{p.summary}</p>
+                    </div>
+                    <small>UE {p.engine}</small>
+                    <div className="links">
+                      {!retired && (
+                        <a className="btn primary" href={p.fab}>
+                          View on Fab <ArrowUpRight />
+                        </a>
+                      )}
+                      <Link
+                        className="guide"
+                        aria-label={p.name + " documentation"}
+                        to={guideFor(p).url}
+                      >
+                        <BookOpen size={17} />
+                        Docs
+                      </Link>
+                      <Link
+                        className="details"
+                        aria-label={p.name + " details"}
+                        to={"/plugins/" + p.id}
+                      >
+                        <ArrowRight size={18} />
+                      </Link>
+                    </div>
+                  </div>
+                ))}
+              </section>
+            );
+          })}
         </div>
       ) : (
         <div className="rows">
@@ -269,6 +262,17 @@ function Product() {
           View on Fab <ArrowUpRight />
         </a>
       )}
+      <div className="actions">
+        {["Docs", "Overview", "Changelog"].map(
+          (k) =>
+            guideFor(p, k) && (
+              <Link key={k} className="btn" to={guideFor(p, k).url}>
+                {k === "Docs" ? "Read guide" : k}
+                <ArrowRight />
+              </Link>
+            ),
+        )}
+      </div>
       {p.thumbnail && (
         <img
           className="preview"
@@ -282,17 +286,6 @@ function Product() {
       {p.screenshots?.map((s) => (
         <img key={s.src} src={s.src} alt={s.alt} />
       ))}
-      <div className="actions">
-        {["Docs", "Overview", "Changelog"].map(
-          (k) =>
-            guideFor(p, k) && (
-              <Link key={k} className="btn" to={guideFor(p, k).url}>
-                {k === "Docs" ? "Read guide" : k}
-                <ArrowRight />
-              </Link>
-            ),
-        )}
-      </div>
     </Page>
   );
 }
@@ -360,7 +353,7 @@ export default function App() {
       <main>
         <Suspense fallback={<p className="wrap">Loading guide…</p>}>
           <Routes>
-            <Route path="/" element={<Home />} />
+            <Route path="/" element={<Library type="/plugins" />} />
             {["/plugins", "/docs", "/changelogs"].map((type) => (
               <Route
                 key={type}
