@@ -6,6 +6,7 @@ import {
   Route,
   useLocation,
   useParams,
+  useSearchParams,
 } from "react-router-dom";
 import {
   ArrowRight,
@@ -16,6 +17,8 @@ import {
   X,
   Search,
   Mail,
+  Copy,
+  Check,
 } from "lucide-react";
 import { plugins, guides, guideFor } from "./catalog";
 const Reader = lazy(() => import("./Reader"));
@@ -112,7 +115,7 @@ function Filter({ query, setQuery, options, filter, setFilter, label }) {
         onChange={(e) => setFilter(e.target.value)}
       >
         {options.map((o) => (
-          <option key={o}>
+          <option key={o} value={o}>
             {o === "All"
               ? label === "plugins"
                 ? "All categories"
@@ -125,8 +128,17 @@ function Filter({ query, setQuery, options, filter, setFilter, label }) {
   );
 }
 function Library({ type }) {
-  const [query, setQuery] = useState("");
-  const [filter, setFilter] = useState("All");
+  const [params, setParams] = useSearchParams();
+  const query = params.get("q") || "";
+  const filter = params.get("filter") || "All";
+  function update(key, value) {
+    const next = new URLSearchParams(params);
+    if (value) next.set(key, value);
+    else next.delete(key);
+    setParams(next, { replace: true });
+  }
+  const setQuery = (value) => update("q", value);
+  const setFilter = (value) => update("filter", value === "All" ? "" : value);
   const catalog = type === "/plugins",
     logs = type === "/changelogs";
   const list = catalog
@@ -146,8 +158,8 @@ function Library({ type }) {
   );
   const lead = catalog ? (
     <>
-      Ghillie Studios is an independent team building editor tools, Blueprint
-      libraries and gameplay systems.{" "}
+      We build editor tools, Blueprint libraries and gameplay systems for Unreal
+      developers.{" "}
       <Link className="more" to="/about">
         About us <ArrowRight size={15} />
       </Link>
@@ -157,6 +169,12 @@ function Library({ type }) {
   ) : (
     "Search setup instructions, plugin guides and technical references."
   );
+  const sections = logs
+    ? [["Release history", matches]]
+    : [
+        ["Getting started", matches.filter((g) => !g.plugin)],
+        ["Plugin guides", matches.filter((g) => g.plugin)],
+      ];
   return (
     <Page title={catalog ? "Unreal Engine 5 plugins" : nav[type]} lead={lead}>
       <Filter
@@ -165,7 +183,15 @@ function Library({ type }) {
         options={["All", ...new Set(list.map(group))]}
       />
       {!matches.length && (
-        <p role="status">No matches. Try another search or filter.</p>
+        <p role="status">
+          No matches.{" "}
+          <button
+            className="reset"
+            onClick={() => setParams({}, { replace: true })}
+          >
+            Clear search and filters
+          </button>
+        </p>
       )}
       {catalog ? (
         <div className="catalog">
@@ -229,16 +255,24 @@ function Library({ type }) {
           })}
         </div>
       ) : (
-        <div className="rows">
-          {matches.map((g) => (
-            <Link key={g.slug} to={g.url}>
-              <BookOpen />
-              {g.title}
-              {g.plugin?.retired && <small>Archived</small>}
-              <ArrowRight />
-            </Link>
-          ))}
-        </div>
+        sections.map(
+          ([name, entries]) =>
+            entries.length > 0 && (
+              <section key={name} className="rows">
+                <div className="heading">
+                  <h2>{name}</h2>
+                </div>{" "}
+                {entries.map((g) => (
+                  <Link key={g.slug} to={g.url}>
+                    <BookOpen />
+                    <span>{g.title}</span>
+                    {g.plugin?.retired && <small>Archived</small>}
+                    <ArrowRight />
+                  </Link>
+                ))}
+              </section>
+            ),
+        )
       )}
     </Page>
   );
@@ -254,8 +288,8 @@ function Product() {
       </p>
       {p.retired ? (
         <p className="notice">
-          Retired plugin. The engine versions shown reflect past releases.
-          Updates and technical support have ended.
+          This plugin is retired. The versions listed above reflect past
+          releases.
         </p>
       ) : (
         <a className="btn primary" href={p.fab}>
@@ -289,20 +323,45 @@ function Product() {
     </Page>
   );
 }
+const supportEmail = "ghilliestudio@gmail.com";
 function Support() {
+  const [copyStatus, setCopyStatus] = useState("Copy email");
+  async function copyEmail() {
+    try {
+      await navigator.clipboard.writeText(supportEmail);
+      setCopyStatus("Copied");
+    } catch {
+      setCopyStatus("Select the address to copy");
+    }
+    setTimeout(() => setCopyStatus("Copy email"), 2400);
+  }
   return (
     <Page
       title="Support"
       lead="For studio inquiries, documentation corrections or bug reports, email Ghillie Studios."
     >
-      <div className="actions">
-        <a className="btn primary" href="mailto:jobrogi@gmail.com">
-          <Mail />
-          jobrogi@gmail.com
-        </a>
+      <div className="actions contact">
+        <div className="email">
+          <a className="btn primary" href={"mailto:" + supportEmail}>
+            <Mail />
+            {supportEmail}
+          </a>
+          <button
+            aria-label={copyStatus}
+            title={copyStatus}
+            onClick={copyEmail}
+          >
+            {copyStatus === "Copied" ? <Check /> : <Copy />}
+          </button>
+        </div>
+        {copyStatus !== "Copy email" && <span role="status">{copyStatus}</span>}
         <a
           className="btn"
-          href="mailto:jobrogi@gmail.com?subject=Plugin%20bug%20report&body=Plugin%20and%20version%3A%20%0AEngine%20version%3A%20%0APlatform%3A%20%0ASteps%20to%20reproduce%3A%20%0AExpected%20result%3A%20%0AActual%20result%3A%20"
+          href={
+            "mailto:" +
+            supportEmail +
+            "?subject=Plugin%20bug%20report&body=Plugin%20and%20version%3A%20%0AEngine%20version%3A%20%0APlatform%3A%20%0ASteps%20to%20reproduce%3A%20%0AExpected%20result%3A%20%0AActual%20result%3A%20"
+          }
         >
           Report a bug <ArrowUpRight />
         </a>

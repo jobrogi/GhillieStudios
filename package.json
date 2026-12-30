@@ -14,7 +14,9 @@
     "deploy": "gh-pages -d dist"
   },
   "dependencies": {
-    "@fontsource-variable/inter": "^6.0.2",
+    "@fontsource-variable/source-sans-3": "^6.0.2",
+    "@fontsource-variable/space-grotesk": "^6.0.2",
+    "@fontsource/ibm-plex-mono": "^6.0.2",
     "highlight.js": "^11.13.0",
     "lucide-react": "^0.542.0",
     "react": "^19.1.0",

@@ -68,7 +68,9 @@ export default function Reader() {
   return (
     <div className="wrap reader">
       <aside>
-        <Link to="/docs">← Documentation</Link>
+        <Link to={g.kind === "Changelog" ? "/changelogs" : "/docs"}>
+          ← {g.kind === "Changelog" ? "Changelogs" : "Documentation"}
+        </Link>
         {g.plugin && (
           <Link to={"/plugins/" + g.plugin.id}>{g.plugin.name}</Link>
         )}
@@ -76,7 +78,7 @@ export default function Reader() {
           .filter((x) => x.plugin === g.plugin)
           .map((x) => (
             <Link className={x === g ? "selected" : ""} key={x.slug} to={x.url}>
-              {x.kind || x.title}
+              {x.kind === "Docs" ? "Guide" : x.kind || x.title}
             </Link>
           ))}
         {versions.length > 0 && (
@@ -97,8 +99,8 @@ export default function Reader() {
       <article>
         {g.plugin?.retired && (
           <div className="notice">
-            Archived reference · This plugin is retired. Compatibility and
-            planned features reflect the original release period.
+            Archived guide · This plugin is retired. Version information
+            reflects past releases.
           </div>
         )}
         <Markdown
